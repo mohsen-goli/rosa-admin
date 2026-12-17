@@ -44,6 +44,10 @@ const Settings = lazy(() =>
   import("./pages/Settings").then((m) => ({ default: m.Settings })),
 );
 
+const ImageOptimizer = lazy(() =>
+  import("./pages/ImageOptimizer").then((m) => ({ default: m.ImageOptimizer })),
+);
+
 function AuthInitializer() {
   useEffect(() => {
     initializeAuth();
@@ -88,6 +92,7 @@ function App() {
             <Route path="reviews" element={<Reviews />} />
             <Route path="feedback" element={<Feedback />} />
             <Route path="settings" element={<Settings />} />
+            <Route path="image-optimizer" element={<ImageOptimizer />} />
           </Route>
         </Routes>
       </Suspense>

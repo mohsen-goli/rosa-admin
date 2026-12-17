@@ -6,7 +6,8 @@
     "customers": "مشتریان",
     "settings": "تنظیمات",
     "reviews": "نظرات مشتریان",
-    "feedback": "پیام‌های کاربران"
+    "feedback": "پیام‌های کاربران",
+    "imageOptimizer": "بهینه‌سازی تصاویر"
   },
   "auth": {
     "welcomeBackUser": "خوش آمدی، {{email}}",

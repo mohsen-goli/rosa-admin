@@ -9,6 +9,7 @@ import {
   Settings,
   Star,
   MessageSquare,
+  ImageDown,
 } from "lucide-react";
 import { useLanguageStore } from "../../features/language/languageStore";
 
@@ -25,6 +26,7 @@ const navItems = [
   { icon: Star, labelKey: "nav.reviews", href: "/reviews" },
   { icon: MessageSquare, labelKey: "nav.feedback", href: "/feedback" },
   { icon: Settings, labelKey: "nav.settings", href: "/settings" },
+  { icon: ImageDown, labelKey: "nav.imageOptimizer", href: "/image-optimizer" },
 ];
 
 function prefetchPage(href: string) {
@@ -46,6 +48,9 @@ function prefetchPage(href: string) {
       break;
     case "/settings":
       void import("../../pages/Settings");
+      break;
+    case "/image-optimizer":
+      void import("../../pages/ImageOptimizer");
       break;
   }
 }

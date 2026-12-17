@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertCircle, CheckCircle2, ImageDown, Loader2, ShieldCheck } from "lucide-react";
+import { AlertCircle, CheckCircle2, ImageDown, Loader2, ShieldCheck, UploadCloud } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
 const BUCKET = "ban";
@@ -18,7 +18,11 @@ type Result = {
   originalBytes?: number;
   optimizedBytes?: number;
   previewUrl?: string;
+  optimizedBlob?: Blob;
   message?: string;
+  uploading?: boolean;
+  storagePath?: string;
+  publicUrl?: string;
 };
 
 function formatBytes(bytes?: number) {
@@ -70,6 +74,16 @@ function blobToWebp(source: Blob): Promise<Blob> {
   });
 }
 
+async function blobToBase64(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return btoa(binary);
+}
+
 export function ImageOptimizer() {
   const [results, setResults] = useState<Record<string, Result>>({});
   const [busy, setBusy] = useState(false);
@@ -79,6 +93,8 @@ export function ImageOptimizer() {
   };
 
   async function optimizeOne(fileName: (typeof BANNERS)[number]) {
+    const previous = results[fileName];
+    if (previous?.previewUrl) URL.revokeObjectURL(previous.previewUrl);
     update(fileName, { status: "processing" });
 
     try {
@@ -102,13 +118,45 @@ export function ImageOptimizer() {
         status: "done",
         originalBytes: original.size,
         optimizedBytes: optimized.size,
+        optimizedBlob: optimized,
         previewUrl: URL.createObjectURL(optimized),
-        message: "نسخه بهینه‌شده در مرورگر آماده شد؛ فایل اصلی و Storage تغییر نکرده‌اند.",
+        message: "نسخه بهینه‌شده آماده است. هنوز هیچ فایلی در Storage تغییر نکرده است.",
       });
     } catch (error) {
       update(fileName, {
         status: "error",
         message: error instanceof Error ? error.message : "خطای ناشناخته",
+      });
+    }
+  }
+
+  async function uploadVersioned(fileName: (typeof BANNERS)[number]) {
+    const item = results[fileName];
+    if (!item?.optimizedBlob || item.uploading) return;
+
+    update(fileName, { ...item, uploading: true, message: "در حال بارگذاری نسخه جداگانه..." });
+    try {
+      const base64 = await blobToBase64(item.optimizedBlob);
+      const { data, error } = await supabase.functions.invoke("upload-optimized-banners", {
+        body: { fileName, base64 },
+      });
+      if (error) throw error;
+      if (!data?.publicUrl || !data?.path) {
+        throw new Error(data?.error ?? "پاسخ معتبر از سرویس بارگذاری دریافت نشد.");
+      }
+
+      update(fileName, {
+        ...item,
+        uploading: false,
+        storagePath: data.path,
+        publicUrl: data.publicUrl,
+        message: "نسخه جدید با موفقیت در مسیر جداگانه ذخیره شد؛ فایل اصلی همچنان بدون تغییر است.",
+      });
+    } catch (error) {
+      update(fileName, {
+        ...item,
+        uploading: false,
+        message: error instanceof Error ? error.message : "بارگذاری نسخه جدید ناموفق بود.",
       });
     }
   }
@@ -125,6 +173,7 @@ export function ImageOptimizer() {
   }
 
   const completed = BANNERS.filter((name) => results[name]?.status === "done" && results[name]?.previewUrl).length;
+  const uploaded = BANNERS.filter((name) => results[name]?.storagePath).length;
   const totalSaved = BANNERS.reduce((sum, name) => {
     const item = results[name];
     return sum + (item?.originalBytes && item.optimizedBytes ? Math.max(0, item.originalBytes - item.optimizedBytes) : 0);
@@ -139,12 +188,11 @@ export function ImageOptimizer() {
         </div>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">بهینه‌سازی تصاویر بنر ROSA</h1>
         <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-600 dark:text-slate-300">
-          چهار بنر سنگین را مستقیماً از Storage دریافت و در مرورگر به WebP سبک‌تر تبدیل کن.
-          فایل‌های اصلی در مسیر فعلی باقی می‌مانند و خروجی‌های WebP برای دریافت آماده می‌شوند.
+          بنرها در مرورگر به WebP سبک‌تر تبدیل می‌شوند. پس از بررسی، می‌توانی نسخه‌های جدید را با دکمه جداگانه در مسیر نسخه‌دار Storage ذخیره کنی.
         </p>
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs text-slate-500">تعداد فایل‌ها</p>
           <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">۴</p>
@@ -154,17 +202,21 @@ export function ImageOptimizer() {
           <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{completed} / ۴</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-xs text-slate-500">نسخه‌های ذخیره‌شده</p>
+          <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">{uploaded} / ۴</p>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs text-slate-500">صرفه‌جویی محاسبه‌شده</p>
           <p className="mt-1 text-2xl font-bold text-emerald-600">{formatBytes(totalSaved)}</p>
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200 sm:flex-row sm:items-start">
+      <div className="flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200 sm:flex-row sm:items-start">
         <ShieldCheck className="mt-0.5 shrink-0" size={20} />
         <p>
-          امن: فایل‌های اصلی در این مرحله بازنویسی نمی‌شوند. خروجی‌ها در مسیر جداگانه
-          <code dir="ltr" className="mx-1 rounded bg-amber-100 px-1 dark:bg-amber-900/50">ban/optimized/</code>
-          ذخیره نمی‌شوند. بعد از دریافت و بررسی کیفیت، می‌توانیم نسخه‌ها را جداگانه در Storage بارگذاری کنیم.
+          بارگذاری فقط با نشست معتبر ادمین انجام می‌شود. نام فایل‌ها محدود و حجم هر خروجی حداکثر ۲۵۶ کیلوبایت است.
+          نسخه‌ها در مسیر <code dir="ltr" className="mx-1 rounded bg-emerald-100 px-1 dark:bg-emerald-900/50">ban/optimized-20261217-v1/</code>
+          ذخیره می‌شوند؛ هیچ فایل اصلی بازنویسی یا حذف نمی‌شود.
         </p>
       </div>
 
@@ -178,7 +230,7 @@ export function ImageOptimizer() {
           {busy ? <Loader2 className="animate-spin" size={17} /> : <ImageDown size={17} />}
           {busy ? "در حال بهینه‌سازی..." : "بهینه‌سازی هر ۴ بنر"}
         </button>
-        <span className="text-xs text-slate-500">حداکثر ضلع خروجی: ۵۱۲ پیکسل · کیفیت WebP: ۸۲٪ · بدون تغییر Storage</span>
+        <span className="text-xs text-slate-500">حداکثر ضلع خروجی: ۵۱۲ پیکسل · کیفیت WebP: ۸۲٪</span>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -212,7 +264,7 @@ export function ImageOptimizer() {
                     <p className="font-semibold text-emerald-600">{saving}% کاهش حجم</p>
                     <a
                       href={item.previewUrl}
-                      download={fileName.replace(/\\.webp$/i, "-optimized.webp")}
+                      download={fileName.replace(/\.webp$/i, "-optimized.webp")}
                       className="mt-2 inline-flex w-fit rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
                     >
                       دریافت نسخه WebP
@@ -221,17 +273,35 @@ export function ImageOptimizer() {
                 </div>
               )}
 
+              {item?.storagePath && (
+                <div className="mx-4 mb-3 rounded-lg bg-slate-50 p-3 text-xs dark:bg-slate-800">
+                  <p className="font-semibold text-emerald-700 dark:text-emerald-300">ذخیره شد: {item.storagePath}</p>
+                  <a className="mt-1 inline-block text-blue-600 underline" href={item.publicUrl} target="_blank" rel="noreferrer">مشاهده نسخه ذخیره‌شده</a>
+                </div>
+              )}
+
               {item?.message && (
-                <p className={`px-4 pb-3 text-xs leading-6 ${item.status === "error" ? "text-red-600" : "text-slate-500"}`}>
+                <p className={`px-4 pb-3 text-xs leading-6 ${item.storagePath ? "text-emerald-700 dark:text-emerald-300" : item.status === "error" ? "text-red-600" : "text-slate-500"}`}>
                   {item.message}
                 </p>
               )}
 
-              <div className="border-t border-slate-100 p-4 dark:border-slate-800">
+              <div className="flex flex-col gap-2 border-t border-slate-100 p-4 dark:border-slate-800">
+                {item?.optimizedBlob && !item.storagePath && (
+                  <button
+                    type="button"
+                    onClick={() => void uploadVersioned(fileName)}
+                    disabled={busy || item.uploading}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    {item.uploading ? <Loader2 className="animate-spin" size={16} /> : <UploadCloud size={16} />}
+                    {item.uploading ? "در حال بارگذاری..." : "ذخیره نسخه جداگانه در Storage"}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => void optimizeOne(fileName)}
-                  disabled={busy || item?.status === "processing"}
+                  disabled={busy || item?.status === "processing" || item?.uploading}
                   className="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
                   {item?.status === "done" ? "ساخت دوباره نسخه بهینه" : "بهینه‌سازی این بنر"}

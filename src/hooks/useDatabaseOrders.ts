@@ -104,6 +104,7 @@ function mapOrder(row: OrderRow): DatabaseOrder {
 }
 
 export function useDatabaseOrders() {
+  const latestRequestId = useRef(0);
   const [orders, setOrders] = useState<DatabaseOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

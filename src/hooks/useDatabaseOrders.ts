@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import type {
   DatabaseOrder,
@@ -109,6 +109,7 @@ export function useDatabaseOrders() {
   const [error, setError] = useState<string | null>(null);
 
   const fetchOrders = useCallback(async (isActive: () => boolean = () => true) => {
+    const requestId = ++latestRequestId.current;
     const { data, error: queryError } = await supabase
       .from("orders")
       .select(
@@ -120,7 +121,7 @@ export function useDatabaseOrders() {
       )
       .order("created_at", { ascending: false });
 
-    if (!isActive()) return;
+    if (!isActive() || requestId !== latestRequestId.current) return;
 
     if (queryError) {
       setError(queryError.message);

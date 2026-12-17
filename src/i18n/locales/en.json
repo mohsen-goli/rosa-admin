@@ -25,16 +25,16 @@
     "heroSubtitle": "Move your mouse to interact",
     "stats": {
       "totalOrders": "Total Orders",
-      "revenue": "Revenue",
       "uniqueCustomers": "Unique Customers",
-      "productsSold": "Products Sold",
       "thisMonth": "this month",
-      "newThisMonth": "+3 new"
+      "newThisMonth": "+3 new",
+      "orderValue": "Order Value",
+      "unitsOrdered": "Units Ordered"
     },
     "charts": {
       "ordersByStatus": "Orders by Status",
-      "revenueTrend": "Revenue Trend",
-      "monthlyOrders": "Monthly Orders"
+      "monthlyOrders": "Monthly Orders",
+      "orderValueTrend": "Order Value Trend"
     }
   },
   "orders": {

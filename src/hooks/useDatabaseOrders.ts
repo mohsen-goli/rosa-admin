@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../lib/supabase";
 import type {
   DatabaseOrder,
@@ -104,11 +104,13 @@ function mapOrder(row: OrderRow): DatabaseOrder {
 }
 
 export function useDatabaseOrders() {
+  const latestRequestId = useRef(0);
   const [orders, setOrders] = useState<DatabaseOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchOrders = useCallback(async () => {
+  const fetchOrders = useCallback(async (isActive: () => boolean = () => true) => {
+    const requestId = ++latestRequestId.current;
     const { data, error: queryError } = await supabase
       .from("orders")
       .select(
@@ -119,6 +121,8 @@ export function useDatabaseOrders() {
       `,
       )
       .order("created_at", { ascending: false });
+
+    if (!isActive() || requestId !== latestRequestId.current) return;
 
     if (queryError) {
       setError(queryError.message);
@@ -138,7 +142,32 @@ export function useDatabaseOrders() {
   }, [fetchOrders]);
 
   useEffect(() => {
-    void Promise.resolve().then(fetchOrders);
+    let active = true;
+
+    const reloadWhileActive = () => {
+      if (active) void fetchOrders(() => active);
+    };
+
+    reloadWhileActive();
+
+    const channel = supabase
+      .channel("rosa-admin-dashboard-orders")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "orders" },
+        reloadWhileActive,
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "order_items" },
+        reloadWhileActive,
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
   }, [fetchOrders]);
 
   return { orders, loading, error, refresh };

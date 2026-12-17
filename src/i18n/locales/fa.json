@@ -25,16 +25,16 @@
     "heroSubtitle": "موس را حرکت دهید تا تعامل کنید",
     "stats": {
       "totalOrders": "کل سفارش‌ها",
-      "revenue": "درآمد",
       "uniqueCustomers": "مشتریان یکتا",
-      "productsSold": "محصولات فروخته‌شده",
       "thisMonth": "این ماه",
-      "newThisMonth": "+۳ جدید"
+      "newThisMonth": "+۳ جدید",
+      "orderValue": "ارزش سفارش‌ها",
+      "unitsOrdered": "تعداد واحدهای سفارش‌داده‌شده"
     },
     "charts": {
       "ordersByStatus": "سفارش‌ها بر اساس وضعیت",
-      "revenueTrend": "روند درآمد",
-      "monthlyOrders": "سفارش‌های ماهانه"
+      "monthlyOrders": "سفارش‌های ماهانه",
+      "orderValueTrend": "روند ارزش سفارش‌ها"
     }
   },
   "orders": {

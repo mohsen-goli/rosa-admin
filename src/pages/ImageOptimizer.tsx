@@ -100,23 +100,12 @@ export function ImageOptimizer() {
         return;
       }
 
-      const targetPath = `optimized/${fileName}`;
-      const { error: uploadError } = await supabase.storage
-        .from(BUCKET)
-        .upload(targetPath, optimized, {
-          contentType: "image/webp",
-          cacheControl: "31536000",
-          upsert: true,
-        });
-
-      if (uploadError) throw uploadError;
-
       update(fileName, {
         status: "done",
         originalBytes: original.size,
         optimizedBytes: optimized.size,
         previewUrl: URL.createObjectURL(optimized),
-        message: "نسخه بهینه‌شده ذخیره شد؛ فایل اصلی تغییر نکرد.",
+        message: "نسخه بهینه‌شده در مرورگر آماده شد؛ فایل اصلی و Storage تغییر نکرده‌اند.",
       });
     } catch (error) {
       update(fileName, {
@@ -153,7 +142,7 @@ export function ImageOptimizer() {
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">بهینه‌سازی تصاویر بنر ROSA</h1>
         <p className="mt-2 max-w-3xl text-sm leading-7 text-slate-600 dark:text-slate-300">
           چهار بنر سنگین را مستقیماً از Storage دریافت و در مرورگر به WebP سبک‌تر تبدیل کن.
-          فایل‌های اصلی در مسیر فعلی باقی می‌مانند و خروجی‌ها جداگانه در پوشه optimized ذخیره می‌شوند.
+          فایل‌های اصلی در مسیر فعلی باقی می‌مانند و خروجی‌های WebP برای دریافت آماده می‌شوند.
         </p>
       </header>
 
@@ -177,7 +166,7 @@ export function ImageOptimizer() {
         <p>
           امن: فایل‌های اصلی در این مرحله بازنویسی نمی‌شوند. خروجی‌ها در مسیر جداگانه
           <code dir="ltr" className="mx-1 rounded bg-amber-100 px-1 dark:bg-amber-900/50">ban/optimized/</code>
-          ذخیره می‌شوند. بعد از بررسی کیفیت، مسیر نمایش فروشگاه را جداگانه به خروجی‌ها تغییر می‌دهیم.
+          ذخیره نمی‌شوند. بعد از دریافت و بررسی کیفیت، می‌توانیم نسخه‌ها را جداگانه در Storage بارگذاری کنیم.
         </p>
       </div>
 
@@ -191,7 +180,7 @@ export function ImageOptimizer() {
           {busy ? <Loader2 className="animate-spin" size={17} /> : <ImageDown size={17} />}
           {busy ? "در حال بهینه‌سازی..." : "بهینه‌سازی هر ۴ بنر"}
         </button>
-        <span className="text-xs text-slate-500">حداکثر ضلع خروجی: ۵۱۲ پیکسل · کیفیت WebP: ۸۲٪</span>
+        <span className="text-xs text-slate-500">حداکثر ضلع خروجی: ۵۱۲ پیکسل · کیفیت WebP: ۸۲٪ · بدون تغییر Storage</span>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -223,6 +212,13 @@ export function ImageOptimizer() {
                     <p className="text-slate-500">حجم اولیه: <strong className="text-slate-900 dark:text-white">{formatBytes(item.originalBytes)}</strong></p>
                     <p className="text-slate-500">حجم خروجی: <strong className="text-emerald-600">{formatBytes(item.optimizedBytes)}</strong></p>
                     <p className="font-semibold text-emerald-600">{saving}% کاهش حجم</p>
+                    <a
+                      href={item.previewUrl}
+                      download={fileName.replace(/\\.webp$/i, "-optimized.webp")}
+                      className="mt-2 inline-flex w-fit rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                    >
+                      دریافت نسخه WebP
+                    </a>
                   </div>
                 </div>
               )}

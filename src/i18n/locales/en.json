@@ -6,7 +6,8 @@
     "customers": "Customers",
     "settings": "Settings",
     "reviews": "Reviews",
-    "feedback": "User Messages"
+    "feedback": "User Messages",
+    "imageOptimizer": "Image Optimizer"
   },
   "auth": {
     "welcomeBackUser": "Welcome back, {{email}}",

@@ -82,12 +82,10 @@ export function ImageOptimizer() {
     update(fileName, { status: "processing" });
 
     try {
-      const { data: original, error: downloadError } = await supabase.storage
-        .from(BUCKET)
-        .download(fileName);
-
-      if (downloadError) throw downloadError;
-      if (!original) throw new Error("فایل اصلی از Storage دریافت نشد.");
+      const { data: publicData } = supabase.storage.from(BUCKET).getPublicUrl(fileName);
+      const response = await fetch(publicData.publicUrl, { mode: "cors" });
+      if (!response.ok) throw new Error(`دریافت تصویر از Storage ناموفق بود (HTTP ${response.status}).`);
+      const original = await response.blob();
 
       const optimized = await blobToWebp(original);
       if (optimized.size >= original.size) {

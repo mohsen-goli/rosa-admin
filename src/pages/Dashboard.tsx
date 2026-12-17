@@ -26,14 +26,14 @@ export function Dashboard() {
   const { t } = useTranslation();
   const { orders, loading, error } = useDatabaseOrders();
   const stats = useMemo(() => {
-    const completedRevenue = orders.filter((order) => order.status !== "cancelled");
+    const activeOrders = orders.filter((order) => order.status !== "cancelled");
     const customers = new Set(orders.map((order) => order.customerEmail?.trim().toLowerCase() || order.userId || order.id));
     return {
       totalOrders: orders.length,
-      revenueIRR: completedRevenue.filter((order) => order.currency === "IRR").reduce((sum, order) => sum + order.total, 0),
-      revenueUSD: completedRevenue.filter((order) => order.currency === "USD").reduce((sum, order) => sum + order.total, 0),
+      orderValueIRR: activeOrders.filter((order) => order.currency === "IRR").reduce((sum, order) => sum + order.total, 0),
+      orderValueUSD: activeOrders.filter((order) => order.currency === "USD").reduce((sum, order) => sum + order.total, 0),
       uniqueCustomers: customers.size,
-      totalProducts: orders.reduce((sum, order) => sum + order.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0),
+      unitsOrdered: activeOrders.reduce((sum, order) => sum + order.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0),
     };
   }, [orders]);
 
@@ -60,9 +60,9 @@ export function Dashboard() {
     {error && <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">{error}</div>}
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <StatCard title={t("dashboard.stats.totalOrders")} value={loading ? "…" : String(stats.totalOrders)} icon={ShoppingCart} />
-      <StatCard title={t("dashboard.stats.revenue")} value={loading ? "…" : [stats.revenueIRR ? formatMoney(stats.revenueIRR, "IRR") : "", stats.revenueUSD ? formatMoney(stats.revenueUSD, "USD") : ""].filter(Boolean).join(" · ") || "—"} icon={DollarSign} />
+      <StatCard title={t("dashboard.stats.orderValue")} value={loading ? "…" : [stats.orderValueIRR ? formatMoney(stats.orderValueIRR, "IRR") : "", stats.orderValueUSD ? formatMoney(stats.orderValueUSD, "USD") : ""].filter(Boolean).join(" · ") || "—"} icon={DollarSign} />
       <StatCard title={t("dashboard.stats.uniqueCustomers")} value={loading ? "…" : String(stats.uniqueCustomers)} icon={Users} />
-      <StatCard title={t("dashboard.stats.productsSold")} value={loading ? "…" : String(stats.totalProducts)} icon={Package} />
+      <StatCard title={t("dashboard.stats.unitsOrdered")} value={loading ? "…" : String(stats.unitsOrdered)} icon={Package} />
     </div>
     <Suspense fallback={<ChartLoadingPlaceholder />}>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

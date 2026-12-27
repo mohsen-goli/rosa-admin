@@ -2,11 +2,14 @@ import { create } from "zustand";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "../../lib/supabase";
 
+export type AdminMfaStatus = "not_required" | "enroll" | "challenge" | "verified";
+
 interface AuthState {
   isAuthenticated: boolean;
   isAdmin: boolean;
   isLoading: boolean;
   isRecoverySession: boolean;
+  mfaStatus: AdminMfaStatus;
   user: User | null;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -20,6 +23,7 @@ export const useAuthStore = create<AuthState>(() => ({
   isAdmin: false,
   isLoading: true,
   isRecoverySession: false,
+  mfaStatus: "not_required",
   user: null,
 
   login: async (email, password) => {
@@ -70,6 +74,7 @@ async function syncAuth(user: User | null) {
       isAuthenticated: false,
       isAdmin: false,
       isLoading: false,
+      mfaStatus: "not_required",
     });
     return;
   }
@@ -79,6 +84,7 @@ async function syncAuth(user: User | null) {
     isAuthenticated: true,
     isAdmin: false,
     isLoading: true,
+    mfaStatus: "not_required",
   });
 
   try {
@@ -90,26 +96,61 @@ async function syncAuth(user: User | null) {
 
     if (error) throw error;
 
+    const isAdmin = data?.role === "admin";
+    let mfaStatus: AdminMfaStatus = "not_required";
+
+    if (isAdmin) {
+      const { data: factors, error: factorsError } =
+        await supabase.auth.mfa.listFactors();
+
+      if (factorsError) throw factorsError;
+
+      const hasVerifiedTotp = factors.totp.some(
+        (factor) => factor.status === "verified",
+      );
+
+      if (!hasVerifiedTotp) {
+        mfaStatus = "enroll";
+      } else {
+        const { data: assurance, error: assuranceError } =
+          await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+
+        if (assuranceError) throw assuranceError;
+
+        mfaStatus =
+          assurance.currentLevel === "aal2" ? "verified" : "challenge";
+      }
+    }
+
     if (checkId !== authCheckId) return;
 
     useAuthStore.setState({
       user,
       isAuthenticated: true,
-      isAdmin: data?.role === "admin",
+      isAdmin,
       isLoading: false,
+      mfaStatus,
     });
   } catch (error) {
-    console.error("Admin role verification failed:", error);
+    console.error("Admin access verification failed:", error);
 
     if (checkId !== authCheckId) return;
 
+    // Fail closed: a role or MFA verification error must never grant admin access.
     useAuthStore.setState({
       user,
       isAuthenticated: true,
       isAdmin: false,
       isLoading: false,
+      mfaStatus: "not_required",
     });
   }
+}
+
+export async function refreshAuthState() {
+  const { data, error } = await supabase.auth.getUser();
+  if (error) throw error;
+  await syncAuth(data.user);
 }
 
 export function initializeAuth() {

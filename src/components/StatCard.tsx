@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 interface StatCardProps {
   title: string;
   value: string;
+  valueTitle?: string;
   icon: LucideIcon;
   trend?: string;
   trendUp?: boolean;
@@ -11,6 +12,7 @@ interface StatCardProps {
 export function StatCard({
   title,
   value,
+  valueTitle,
   icon: Icon,
   trend,
   trendUp,
@@ -22,7 +24,7 @@ export function StatCard({
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium truncate">
             {title}
           </p>
-          <p className="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 mt-2 truncate">
+          <p className="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100 mt-2 truncate" title={valueTitle ?? value}>
             {value}
           </p>
           {trend && (

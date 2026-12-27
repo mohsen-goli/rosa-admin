@@ -3,12 +3,9 @@ import { ShieldCheck, Shield, LogOut } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { refreshAuthState, useAuthStore } from "./authStore";
 
-type MfaStep = "enroll" | "challenge";
-
 export function AdminMfaGate() {
   const mfaStatus = useAuthStore((state) => state.mfaStatus);
   const logout = useAuthStore((state) => state.logout);
-  const [step, setStep] = useState<MfaStep>("enroll");
   const [factorId, setFactorId] = useState("");
   const [qrCode, setQrCode] = useState("");
   const [secret, setSecret] = useState("");
@@ -17,35 +14,37 @@ export function AdminMfaGate() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (mfaStatus === "challenge") {
-      setStep("challenge");
-      void loadVerifiedFactor();
-    } else if (mfaStatus === "enroll") {
-      setStep("enroll");
-    }
+    if (mfaStatus !== "challenge") return;
+
+    let isActive = true;
+
+    void supabase.auth.mfa
+      .listFactors()
+      .then(async ({ data, error: factorsError }) => {
+        if (!isActive) return;
+        if (factorsError) throw factorsError;
+
+        const factor = data.totp.find((item) => item.status === "verified");
+        if (!factor) {
+          await refreshAuthState();
+          return;
+        }
+
+        setFactorId(factor.id);
+      })
+      .catch((cause: unknown) => {
+        if (!isActive) return;
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : "Could not load your authenticator.",
+        );
+      });
+
+    return () => {
+      isActive = false;
+    };
   }, [mfaStatus]);
-
-  async function loadVerifiedFactor() {
-    try {
-      const { data, error: factorsError } =
-        await supabase.auth.mfa.listFactors();
-      if (factorsError) throw factorsError;
-
-      const factor = data.totp.find((item) => item.status === "verified");
-      if (!factor) {
-        await refreshAuthState();
-        return;
-      }
-
-      setFactorId(factor.id);
-    } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : "Could not load your authenticator.",
-      );
-    }
-  }
 
   async function startEnrollment() {
     setError("");
@@ -112,7 +111,7 @@ export function AdminMfaGate() {
     }
   }
 
-  const isEnrollment = step === "enroll";
+  const isEnrollment = mfaStatus === "enroll";
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-10 text-white">

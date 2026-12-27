@@ -76,7 +76,9 @@
       "cancel": "Cancel",
       "add": "Add",
       "update": "Update"
-    }
+    },
+    "noLineItems": "No line items recorded",
+    "paymentNotRecorded": "Not recorded"
   },
   "products": {
     "title": "Products",

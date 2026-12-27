@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuthStore } from "../features/auth/authStore";
+import { AdminMfaGate } from "../features/auth/AdminMfaGate";
 import type { ReactNode } from "react";
 
 interface ProtectedRouteProps {
@@ -10,6 +11,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isAdmin = useAuthStore((state) => state.isAdmin);
   const isLoading = useAuthStore((state) => state.isLoading);
+  const mfaStatus = useAuthStore((state) => state.mfaStatus);
   const logout = useAuthStore((state) => state.logout);
   const location = useLocation();
 
@@ -47,6 +49,10 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
         </button>
       </div>
     );
+  }
+
+  if (mfaStatus !== "verified") {
+    return <AdminMfaGate />;
   }
 
   return <>{children}</>;

@@ -76,7 +76,9 @@
       "cancel": "انصراف",
       "add": "افزودن",
       "update": "به‌روزرسانی"
-    }
+    },
+    "noLineItems": "اقلام سفارش ثبت نشده است",
+    "paymentNotRecorded": "ثبت نشده"
   },
   "products": {
     "title": "محصولات",

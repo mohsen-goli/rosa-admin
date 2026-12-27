@@ -12,6 +12,19 @@ const formatMoney = (value: number, currency: "IRR" | "USD") =>
   new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: currency === "USD" ? 2 : 0 })
     .format(value / (currency === "USD" ? 100 : 1));
 
+const formatCompactMoney = (value: number, currency: "IRR" | "USD") => {
+  const amount = value / (currency === "USD" ? 100 : 1);
+  if (currency === "USD") {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency,
+      notation: "compact",
+      maximumFractionDigits: 2,
+    }).format(amount);
+  }
+  return `${new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(amount)} IRR`;
+};
+
 function ChartLoadingPlaceholder() {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" aria-label="Loading dashboard charts">
@@ -60,7 +73,7 @@ export function Dashboard() {
     {error && <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">{error}</div>}
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <StatCard title={t("dashboard.stats.totalOrders")} value={loading ? "…" : String(stats.totalOrders)} icon={ShoppingCart} />
-      <StatCard title={t("dashboard.stats.orderValue")} value={loading ? "…" : [stats.orderValueIRR ? formatMoney(stats.orderValueIRR, "IRR") : "", stats.orderValueUSD ? formatMoney(stats.orderValueUSD, "USD") : ""].filter(Boolean).join(" · ") || "—"} icon={DollarSign} />
+      <StatCard title={t("dashboard.stats.orderValue")} value={loading ? "…" : [stats.orderValueIRR ? formatCompactMoney(stats.orderValueIRR, "IRR") : "", stats.orderValueUSD ? formatCompactMoney(stats.orderValueUSD, "USD") : ""].filter(Boolean).join(" · ") || "—"} valueTitle={loading ? undefined : [stats.orderValueIRR ? formatMoney(stats.orderValueIRR, "IRR") : "", stats.orderValueUSD ? formatMoney(stats.orderValueUSD, "USD") : ""].filter(Boolean).join(" · ") || "—"} icon={DollarSign} />
       <StatCard title={t("dashboard.stats.uniqueCustomers")} value={loading ? "…" : String(stats.uniqueCustomers)} icon={Users} />
       <StatCard title={t("dashboard.stats.unitsOrdered")} value={loading ? "…" : String(stats.unitsOrdered)} icon={Package} />
     </div>

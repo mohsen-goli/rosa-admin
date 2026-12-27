@@ -34,7 +34,9 @@
     "charts": {
       "ordersByStatus": "سفارش‌ها بر اساس وضعیت",
       "monthlyOrders": "سفارش‌های ماهانه",
-      "orderValueTrend": "روند ارزش سفارش‌ها"
+      "orderValueTrend": "روند ارزش سفارش‌ها",
+      "noOrderData": "هنوز سفارشی ثبت نشده است",
+      "orderValueFootnote": "ارزش سفارش‌های ریالی لغونشده · وضعیت پرداخت ثبت نشده است"
     }
   },
   "orders": {
@@ -49,7 +51,8 @@
       "pending": "در انتظار",
       "shipped": "ارسال‌شده",
       "delivered": "تحویل‌شده",
-      "cancelled": "لغو شده"
+      "cancelled": "لغو شده",
+      "processing": "در حال پردازش"
     },
     "table": {
       "orderId": "شناسه",
@@ -73,7 +76,9 @@
       "cancel": "انصراف",
       "add": "افزودن",
       "update": "به‌روزرسانی"
-    }
+    },
+    "noLineItems": "اقلام سفارش ثبت نشده است",
+    "paymentNotRecorded": "ثبت نشده"
   },
   "products": {
     "title": "محصولات",

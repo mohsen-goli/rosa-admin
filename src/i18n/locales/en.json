@@ -34,7 +34,9 @@
     "charts": {
       "ordersByStatus": "Orders by Status",
       "monthlyOrders": "Monthly Orders",
-      "orderValueTrend": "Order Value Trend"
+      "orderValueTrend": "Order Value Trend",
+      "noOrderData": "No order data yet",
+      "orderValueFootnote": "Non-cancelled IRR order value · payment status is not recorded"
     }
   },
   "orders": {
@@ -49,7 +51,8 @@
       "pending": "Pending",
       "shipped": "Shipped",
       "delivered": "Delivered",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "processing": "Processing"
     },
     "table": {
       "orderId": "Order ID",
@@ -73,7 +76,9 @@
       "cancel": "Cancel",
       "add": "Add",
       "update": "Update"
-    }
+    },
+    "noLineItems": "No line items recorded",
+    "paymentNotRecorded": "Not recorded"
   },
   "products": {
     "title": "Products",
